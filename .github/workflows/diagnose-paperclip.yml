@@ -1,0 +1,26 @@
+name: Diagnose Paperclip Stack
+on:
+  workflow_dispatch:
+jobs:
+  diag:
+    runs-on: [self-hosted, pi]
+    steps:
+      - name: Inspect stack
+        run: |
+          for STACK_DIR in /opt/data/stack /opt/stack /home/mark/stack /home/mark/infrastruktur-deployment /home/mark/projects/infrastruktur-deployment; do
+            [ -f "$STACK_DIR/docker-compose.yml" ] && break
+          done
+          echo "STACK_DIR=$STACK_DIR"
+          cd "$STACK_DIR"
+          echo "=== compose services ==="
+          docker compose config --services
+          echo "=== docker ps -a ==="
+          docker ps -a --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}'
+          echo "=== paperclip container? ==="
+          docker ps -a --filter name=paperclip --format '{{.Names}} {{.Status}} {{.Image}}'
+          echo "=== compose file: paperclip refs ==="
+          grep -n -A12 -i "paperclip" docker-compose.yml | head -40
+          echo "=== cloudflared config.yml ==="
+          cat cloudflared/config.yml
+          echo "=== images ==="
+          docker images | head -20
