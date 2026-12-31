@@ -131,7 +131,9 @@ jobs:
           context: .
           file: ${{ inputs.dockerfile_path }}
           platforms: linux/amd64,linux/arm64
-          push: true
+          # PRs sollen NUR bauen und den Status-Check liefern —
+          # ungemergter Code darf nie als :latest in GHCR landen (AUG-1084).
+          push: ${{ github.event_name != 'pull_request' }}
           build-args: |
             PORT=${{ inputs.port }}
             SERVICE_NAME=${{ inputs.service_name }}
@@ -143,6 +145,11 @@ jobs:
 
   deploy:
     needs: build
+    # Kein Deploy von PRs: der Pi zieht sonst :latest mit dem
+    # gemergten-Ref-Bild und stellt Code in Produktion, bevor er
+    # gemerged ist (AUG-1084). PRs liefern weiterhin den
+    # gruenen build-Status fuer Branch Protection.
+    if: github.event_name != 'pull_request'
     runs-on: [self-hosted, pi]
     steps:
       - name: 🔐 Configure .env (Secrets → Pi)
@@ -229,6 +236,15 @@ jobs:
           [ -f "$STACK_DIR/docker-compose.yml" ] || { echo "Stack-Verzeichnis nicht gefunden"; exit 1; }
           cd "$STACK_DIR"
           [ -d .git ] && git pull --ff-only origin master || echo "⚠️ Not a git repository, skipping git pull"
+          # Frueher Guard: fehlender Service-Key in docker-compose.yml
+          # (z.B. weil services.yaml expose: false hat) soll als klarer
+          # deutscher Fehler durchgehen, nicht als "no such service".
+          if ! grep -qE "^[[:space:]]{2}${{ inputs.service_name }}:[[:space:]]*$" docker-compose.yml; then
+            echo "❌ Service '${{ inputs.service_name }}' fehlt in docker-compose.yml."
+            echo "   Ursache: config/services.yaml traegt den Dienst nicht (expose: false / external / nicht definiert)."
+            echo "   Kein Deploy moeglich — bitte services.yaml pruefen (Deployment-Init), nicht den Workflow."
+            exit 1
+          fi
           docker compose pull "${{ inputs.service_name }}"
           docker compose up -d --no-deps "${{ inputs.service_name }}"
           docker compose up -d --no-deps cloudflared || true

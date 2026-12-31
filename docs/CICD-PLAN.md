@@ -137,7 +137,7 @@ type: cron   → restart: unless-stopped, kein Port, keine healthcheck via HTTP
 ┌─────────────────────────────────────────────────────────────┐
 │              GITHUB ACTIONS (self-hosted runner auf Pi)     │
 │                                                             │
-│  4. deploy-job (runs-on: [self-hosted, markb]):             │
+│  4. deploy-job (runs-on: [self-hosted, pi]):               │
 │     - cd /opt/data/stack                                    │
 │     - docker compose pull <service>                         │
 │     - docker compose up -d --no-deps <service>              │

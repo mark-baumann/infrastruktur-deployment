@@ -90,7 +90,7 @@ Jedes App-Repo ruft den Workflow mit 5 Zeilen auf:
 ```yaml
 jobs:
   deploy:
-    uses: mark-baumann/infrastruktur-deployment/.github/workflows/build-deploy.yml@main
+    uses: mark-baumann/infrastruktur-deployment/.github/workflows/build-deploy.yml@master
     with:
       service_name: ebay-agent
       port: 8514

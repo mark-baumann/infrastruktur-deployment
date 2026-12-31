@@ -94,6 +94,12 @@ jobs:
     secrets: inherit
 ```
 
+> **PR-Verhalten (AUG-1084):** Der `pull_request`-Trigger bleibt drin, liefert
+> aber nur den grünen `build`-Status für Branch Protection. In
+> `build-deploy.yml` sind `push:` (GHCR) und der `deploy`-Job über
+> `github.event_name != 'pull_request'` abgeschaltet — ungemergter Code kommt
+> nie auf den Pi.
+
 **Auto-Merge aktivieren** (pro Repo, einmalig):
 ```bash
 # Via GitHub API (Paperclip-Agent kann das ausführen)
